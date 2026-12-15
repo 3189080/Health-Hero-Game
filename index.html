@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Health Hero</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e8f7f5; color: #173c45; font: 1.1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 760px; margin: 2rem auto; padding: 1.5rem; }
+    h1 { margin-bottom: .2rem; }
+    .card { background: white; border-radius: 1rem; padding: 1.5rem; box-shadow: 0 4px 20px #173c4518; }
+    .crowd { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .75rem; margin: 1.5rem 0; }
+    button { font: inherit; cursor: pointer; border: 2px solid #176a70; border-radius: .6rem; padding: .8rem 1rem; background: white; color: #173c45; text-align: left; }
+    button:hover, button:focus-visible { background: #d6f1ed; outline: 3px solid #f3b936; outline-offset: 2px; }
+    .person { text-align: center; min-height: 100px; }
+    .person span { display: block; font-size: 2rem; }
+    .choices { display: grid; gap: .75rem; margin: 1.5rem 0; }
+    .primary { background: #176a70; color: white; }
+    .primary:hover, .primary:focus-visible { background: #104c50; }
+    .notice { min-height: 1.5em; color: #744d00; }
+    small { display: block; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Health Hero</h1>
+    <p>Practice noticing when someone needs help and choosing a safe way to help.</p>
+    <section class="card" id="game" aria-label="Health Hero game"></section>
+    <small>This is a practice game, not medical advice. In a real emergency, call your local emergency number and follow the dispatcher's instructions.</small>
+  </main>
+  <script>
+    const rounds = [
+      {
+        clue: "I fell and hurt my knee!",
+        question: "Someone has a small scrape on their knee. What should you do?",
+        choices: ["Tell a trusted adult and ask them to help.", "Walk away and say nothing.", "Wait and hope someone else notices."],
+        explanation: "A trusted adult can help clean and care for a scrape."
+      },
+      {
+        clue: "I don't feel well!",
+        question: "Someone feels unwell and needs help. What should you do?",
+        choices: ["Ignore them.", "Tell a trusted adult how they feel.", "Tell them to hide how they feel."],
+        answer: 1,
+        explanation: "A trusted adult can find out what help the person needs."
+      },
+      {
+        clue: "Someone isn't responding!",
+        question: "An adult has collapsed and is not responding. What should you do?",
+        choices: ["Leave without telling anyone.", "Wait to see if they get up.", "Call your local emergency number and ask an adult nearby for help."],
+        answer: 2,
+        explanation: "Call emergency services and follow the dispatcher's instructions. Ask an adult nearby to help too."
+      }
+    ];
+    const game = document.getElementById("game");
+    let round = 0;
+    let score = 0;
+
+    function showCrowd() {
+      const person = Math.floor(Math.random() * 5);
+      game.innerHTML = `<p>Round ${round + 1} of ${rounds.length}</p>
+        <h2 tabindex="-1">Who needs help?</h2>
+        <p>Find the person with a message and select them.</p>
+        <div class="crowd"></div>
+        <p class="notice" role="status"></p>`;
+      const crowd = game.querySelector(".crowd");
+      game.querySelector("h2").focus();
+      for (let i = 0; i < 5; i++) {
+        const button = document.createElement("button");
+        button.className = "person";
+        button.innerHTML = `<span aria-hidden="true">🙂</span>${i === person ? rounds[round].clue : "Doing okay"}`;
+        button.addEventListener("click", () => {
+          if (i === person) showQuestion();
+          else game.querySelector(".notice").textContent = "Look for the person asking for help.";
+        });
+        crowd.appendChild(button);
+      }
+    }
+
+    function showQuestion() {
+      const current = rounds[round];
+      game.innerHTML = `<p>Round ${round + 1} of ${rounds.length}</p>
+        <h2>How can you help?</h2>
+        <p>${current.question}</p>
+        <div class="choices"></div>`;
+      const choices = game.querySelector(".choices");
+      current.choices.forEach((choice, index) => {
+        const button = document.createElement("button");
+        button.textContent = choice;
+        button.addEventListener("click", () => showFeedback(index === (current.answer ?? 0)));
+        choices.appendChild(button);
+      });
+      game.querySelector("h2").setAttribute("tabindex", "-1");
+      game.querySelector("h2").focus();
+    }
+
+    function showFeedback(correct) {
+      if (correct) score++;
+      game.innerHTML = `<h2 tabindex="-1">${correct ? "Great helping!" : "Not quite"}</h2>
+        <p>${rounds[round].explanation}</p>
+        <button class="primary">${round === rounds.length - 1 ? "See results" : "Next round"}</button>`;
+      game.querySelector("h2").focus();
+      game.querySelector("button").addEventListener("click", () => {
+        round++;
+        if (round < rounds.length) showCrowd();
+        else showResults();
+      });
+    }
+
+    function showResults() {
+      game.innerHTML = `<h2 tabindex="-1">${score === rounds.length ? "You are a Health Hero!" : "Keep practicing!"}</h2>
+        <p>You chose a helpful action in ${score} of ${rounds.length} situations.</p>
+        <p>Remember: get a trusted adult, and call your local emergency number in an emergency.</p>
+        <button class="primary">Play again</button>`;
+      game.querySelector("h2").focus();
+      game.querySelector("button").addEventListener("click", () => {
+        round = 0;
+        score = 0;
+        showCrowd();
+      });
+    }
+
+    showCrowd();
+  </script>
+</body>
+</html>
